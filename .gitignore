@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+functions/node_modules/
+
+# Build output
+dist/
+build/
+functions/lib/
+.vite/
+
+# Environment / secrets — NEVER commit real keys
+.env
+.env.local
+.env.*.local
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+*-debug.log
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Misc
+coverage/
+*.tsbuildinfo
+
+# Local tooling config (not part of the project)
+.claude/
+
+# Internal planning / build docs — kept locally, not published
+CivicLoop-Hackathon-Plan.md
+docs/demo-script.md
+docs/project-description.md
+docs/ai-studio-build-prompts.md
+docs/ai-studio-build-packet.md
+docs/google-technologies.md

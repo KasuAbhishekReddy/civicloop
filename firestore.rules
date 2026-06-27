@@ -1,0 +1,204 @@
+rules_version = '2';
+
+// ============================================================================
+// CivicLoop — Firestore Security Rules
+// ----------------------------------------------------------------------------
+// Product: CivicLoop ("Snap it. We'll work the case. The whole city can watch.")
+// Hackathon: Vibe2Ship — Problem 2 (Community Hero / Hyperlocal Problem Solver)
+//
+// Trust model:
+//   - All clients sign in with Firebase Anonymous Auth (request.auth != null).
+//   - The PUBLIC story is the hero: anyone signed in can READ the full
+//     Accountability Ledger (cases + their append-only decisions), the global
+//     metrics, the routing knowledge base, and votes.
+//   - Citizens may CREATE cases, decisions, and votes (the ~3-tap report flow
+//     plus client-emitted ledger entries / community confirmations).
+//   - Authoritative mutations (routing, reflection self-correction, SLA
+//     escalation, metric rollups, KB seeding) happen SERVER-SIDE via the
+//     Node runtime / Cloud Functions using the Admin SDK, which BYPASSES these
+//     rules. So clients are intentionally restricted to append-only creates.
+//   - NOTHING may be deleted by a client. The ledger is append-only by design;
+//     deletes would break accountability.
+//
+// CANON enums enforced where practical:
+//   category : pothole | water_leak | streetlight | waste | other
+//   status   : new | routed | in_progress | escalated | resolved | needs_human_review
+//   decision step : plan | intake | geo | dedup | route | reflect | escalate | resolve
+//
+// NOTE: Keep these enums in sync with the app's TypeScript canon. Validation
+//       here is a defense-in-depth backstop, not the primary type contract.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+
+    // Any signed-in (anonymous) user.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Data being written on create.
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Valid CivicLoop category enum (CANON).
+    function isValidCategory(c) {
+      return c is string
+        && c in ['pothole', 'water_leak', 'streetlight', 'waste', 'other'];
+    }
+
+    // Valid CivicLoop status enum (CANON). New citizen-created cases should
+    // begin life as 'new' or, when the orchestrator's confidence branch
+    // demands a human, 'needs_human_review'.
+    function isValidStatus(s) {
+      return s is string
+        && s in ['new', 'routed', 'in_progress', 'escalated', 'resolved', 'needs_human_review'];
+    }
+
+    // Valid ledger decision step enum (CANON).
+    function isValidDecisionStep(step) {
+      return step is string
+        && step in ['plan', 'intake', 'geo', 'dedup', 'route', 'reflect', 'escalate', 'resolve'];
+    }
+
+    // ==================================================================
+    // cases/{caseId}
+    // The case document. Publicly readable (the Ledger + map are public).
+    // Citizens may CREATE; server-side (Admin SDK) handles route/reflect/
+    // escalate/resolve updates. No client deletes.
+    // ==================================================================
+    match /cases/{caseId} {
+
+      // READ: open to any signed-in user — the whole city can watch.
+      allow read: if isSignedIn();
+
+      // CREATE: a citizen filing a fresh report. Validate the minimum shape
+      // and the load-bearing enums so a malformed/garbage case can't poison
+      // the public ledger or the dedup/routing pipeline.
+      allow create: if isSignedIn()
+        // Required fields present (canonical field names).
+        && incoming().keys().hasAll([
+             'title', 'category', 'severity', 'status',
+             'description', 'location', 'createdBy', 'createdAt'
+           ])
+        // Type + enum sanity checks.
+        && incoming().title is string
+        && isValidCategory(incoming().category)
+        && incoming().severity is int
+        && incoming().severity >= 1 && incoming().severity <= 5
+        && isValidStatus(incoming().status)
+        // Citizen-created cases enter at intake, never pre-routed/resolved.
+        && incoming().status in ['new', 'needs_human_review']
+        && incoming().description is string
+        && incoming().location is map
+        // The creator must stamp their own anonymous uid.
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt is string;
+
+      // UPDATE: denied for clients. Routing, reflection self-correction, SLA
+      // escalation, resolve, and vote-count increments are all performed
+      // server-side with the Admin SDK (which bypasses these rules).
+      // Community confirmations are written via the votes collection + a
+      // server-side merge, not a direct client case update.
+      allow update: if false;
+
+      // DELETE: never. The ledger is permanent.
+      allow delete: if false;
+
+      // ----------------------------------------------------------------
+      // cases/{caseId}/decisions/{decisionId}
+      // APPEND-ONLY agent ledger — the source of the Accountability Ledger
+      // hero screen. Publicly readable. Clients may append entries (e.g. the
+      // UI logging a client-side step); server appends the authoritative
+      // Sense→Plan→Act→Reflect trail. No updates, no deletes — append-only.
+      // ----------------------------------------------------------------
+      match /decisions/{decisionId} {
+
+        // READ: open — the ledger is the public hero.
+        allow read: if isSignedIn();
+
+        // CREATE (append): validate the canonical ledger shape + step enum.
+        allow create: if isSignedIn()
+          && incoming().keys().hasAll(['step', 'agent', 'createdAt'])
+          && isValidDecisionStep(incoming().step)
+          && incoming().agent is string
+          && incoming().createdAt is string;
+
+        // UPDATE/DELETE: forbidden. Append-only means immutable history.
+        allow update, delete: if false;
+      }
+    }
+
+    // ==================================================================
+    // routingKB/{id}
+    // Routing knowledge base (department names, contacts, SLAs, escalation
+    // tiers). Seeded/maintained SERVER-SIDE. Read-only to clients so the UI
+    // can display routing rationale without being able to tamper with routing.
+    // ==================================================================
+    match /routingKB/{id} {
+      allow read: if isSignedIn();
+      // Writes happen server-side / via seed scripts (Admin SDK bypass).
+      allow create, update, delete: if false;
+    }
+
+    // ==================================================================
+    // votes/{id}
+    // Community confirmations / upvotes. Citizens may CREATE a vote; the
+    // server reconciles it into the case's voteCount / confirmations[].
+    // Read-only otherwise; no client edits or deletes (prevents vote tampering).
+    // ==================================================================
+    match /votes/{id} {
+
+      // READ: public (vote counts are part of the transparency story).
+      allow read: if isSignedIn();
+
+      // CREATE: a signed-in user casting their own vote.
+      allow create: if isSignedIn()
+        && incoming().keys().hasAll(['caseId', 'userId', 'type', 'createdAt'])
+        && incoming().caseId is string
+        && incoming().userId == request.auth.uid
+        && incoming().type in ['confirm', 'upvote']
+        && incoming().createdAt is string;
+
+      // No mutating or removing votes from the client.
+      allow update, delete: if false;
+    }
+
+    // ==================================================================
+    // metrics/global (and the rest of the metrics collection)
+    // Aggregate dashboard counters (reported, deduped, routed, resolved,
+    // escalated, avgTimeToRouteMins, routingAccuracy, lastUpdated).
+    // Computed SERVER-SIDE. Read-only to clients.
+    // ==================================================================
+    match /metrics/{docId} {
+      allow read: if isSignedIn();
+      // Rollups written server-side only (Admin SDK bypass).
+      allow create, update, delete: if false;
+    }
+
+    // ==================================================================
+    // users/{uid}
+    // Lightweight profile (trustScore, reportCount, createdAt). A user may
+    // read their own profile; trustScore is server-managed so no client
+    // writes (a citizen must not be able to inflate their own trust).
+    // ==================================================================
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      // trustScore / reportCount are maintained server-side. No client writes.
+      allow create, update, delete: if false;
+    }
+
+    // ==================================================================
+    // Default deny — anything not matched above is denied for clients.
+    // (Admin SDK / server runtime bypasses all of these rules.)
+    // ==================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

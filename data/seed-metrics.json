@@ -1,0 +1,10 @@
+{
+  "reported": 0,
+  "deduped": 0,
+  "routed": 0,
+  "resolved": 0,
+  "escalated": 0,
+  "avgTimeToRouteMins": 0,
+  "routingAccuracy": "No cases routed yet",
+  "lastUpdated": "2026-06-25T00:00:00+05:30"
+}

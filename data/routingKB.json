@@ -1,0 +1,230 @@
+[
+  {
+    "id": "kb_pothole",
+    "issueType": "pothole",
+    "keywords": [
+      "pothole",
+      "road damage",
+      "broken road",
+      "asphalt crack",
+      "tar damage",
+      "crater",
+      "sunken road",
+      "road cave-in",
+      "uneven road",
+      "speed breaker damage",
+      "loose gravel"
+    ],
+    "department": {
+      "name": "Roads",
+      "contact": "roads.ward@municipal.gov.in",
+      "jurisdictionHint": "Ward-level Roads/Public Works maintenance handles surface road defects, asphalt, and carriageway repairs."
+    },
+    "slaHours": 72,
+    "escalationTiers": [
+      { "name": "Roads Dept – Ward Maintenance", "contact": "roads.ward@municipal.gov.in", "tier": 1 },
+      { "name": "City PWD Executive Engineer", "contact": "ee.pwd@municipal.gov.in", "tier": 2 },
+      { "name": "Municipal Commissioner's Office", "contact": "commissioner@municipal.gov.in", "tier": 3 }
+    ],
+    "routingNotes": "Route to Roads only when there is visible damage to the road surface itself: cracked/broken asphalt, exposed sub-base, or a depression in the carriageway. Reflection guard: standing or pooled water on an otherwise intact road with NO surface crack/asphalt damage is a Water Board leak, NOT a pothole — re-route to Water Board. Dry debris or trash on the road is waste (Sanitation), not road damage. If the defect spans a state/national highway segment, add jurisdictionHint flag for PWD escalation."
+  },
+  {
+    "id": "kb_water_leak",
+    "issueType": "water_leak",
+    "keywords": [
+      "water leak",
+      "pipe burst",
+      "standing water",
+      "water on road",
+      "water pooling",
+      "main break",
+      "gushing water",
+      "wet patch",
+      "seeping water",
+      "low pressure",
+      "no water",
+      "contaminated water"
+    ],
+    "department": {
+      "name": "Water Board",
+      "contact": "watersupply.zonal@waterboard.gov.in",
+      "jurisdictionHint": "Zonal Water Supply office handles distribution mains, service connections, leaks, and supply quality."
+    },
+    "slaHours": 24,
+    "escalationTiers": [
+      { "name": "Water Supply Dept – Zonal Office", "contact": "watersupply.zonal@waterboard.gov.in", "tier": 1 },
+      { "name": "Water Board Executive Engineer", "contact": "ee.waterboard@waterboard.gov.in", "tier": 2 },
+      { "name": "Municipal Commissioner's Office", "contact": "commissioner@municipal.gov.in", "tier": 3 }
+    ],
+    "routingNotes": "Urgent 24h SLA — treat as potable-water loss and possible contamination risk. Reflection guard: standing water, continuous wet patch, or pooling on a road with NO surface crack/asphalt damage indicates a Water Board leak (clean/clear water from a distribution main), not a Roads pothole — this is the canonical self-correction case (initial mis-route to Roads must flip to Water Board). Distinguish from sewage: foul-smelling, grey/black, or solids-laden water flowing from a manhole or drain is a sewage/sanitation issue (see kb_sewage_overflow), not a clean-water leak. Distinguish from stormwater: water appearing only during/after rain with no continuous source is stormwater drainage (see kb_stormwater_flooding)."
+  },
+  {
+    "id": "kb_streetlight",
+    "issueType": "streetlight",
+    "keywords": [
+      "streetlight",
+      "street light not working",
+      "dark street",
+      "broken lamp",
+      "flickering light",
+      "pole light out",
+      "lamp post",
+      "no lighting",
+      "burnt bulb",
+      "dim light"
+    ],
+    "department": {
+      "name": "Electrical",
+      "contact": "streetlighting.ward@municipal.gov.in",
+      "jurisdictionHint": "Ward Street Lighting / Electrical maintenance handles pole lights, fixtures, and feeder faults."
+    },
+    "slaHours": 96,
+    "escalationTiers": [
+      { "name": "Street Lighting Dept – Ward", "contact": "streetlighting.ward@municipal.gov.in", "tier": 1 },
+      { "name": "Electrical Maintenance Engineer", "contact": "ee.electrical@municipal.gov.in", "tier": 2 },
+      { "name": "Municipal Commissioner's Office", "contact": "commissioner@municipal.gov.in", "tier": 3 }
+    ],
+    "routingNotes": "Default SLA 96h for a non-hazardous dark/flickering/burnt streetlight. Reflection guard: if hazardFlags include a live/exposed/sparking wire, a fallen pole, or a downed conductor, escalate to the live-electrical-hazard sub-rule (kb_streetlight_livewire) with a 24h SLA — public-safety risk overrides the standard timeline. A pole that is leaning or damaged but with no exposed conductor remains standard Electrical. Lights out across an entire street/feeder may be a feeder/transformer fault — flag for Electrical Maintenance Engineer (tier 2)."
+  },
+  {
+    "id": "kb_streetlight_livewire",
+    "issueType": "streetlight",
+    "keywords": [
+      "live wire",
+      "exposed wire",
+      "sparking",
+      "electric shock",
+      "fallen pole",
+      "downed line",
+      "hanging cable",
+      "shock hazard",
+      "open junction box",
+      "smoking pole"
+    ],
+    "department": {
+      "name": "Electrical",
+      "contact": "streetlighting.ward@municipal.gov.in",
+      "jurisdictionHint": "Live-wire / electrocution hazard — Electrical maintenance with emergency priority; coordinate with utility shutdown if needed."
+    },
+    "slaHours": 24,
+    "escalationTiers": [
+      { "name": "Street Lighting Dept – Ward", "contact": "streetlighting.ward@municipal.gov.in", "tier": 1 },
+      { "name": "Electrical Maintenance Engineer", "contact": "ee.electrical@municipal.gov.in", "tier": 2 },
+      { "name": "Municipal Commissioner's Office", "contact": "commissioner@municipal.gov.in", "tier": 3 }
+    ],
+    "routingNotes": "Sub-rule of streetlight. Applies when hazardFlags contain live-wire, sparking, exposed conductor, fallen pole, or shock risk. Shortened 24h SLA (vs the standard 96h) because of electrocution/fire danger to the public. Reflection guard: presence of any electrical-shock hazard must promote a plain streetlight outage to this urgent sub-rule and may justify an immediate tier-2 (Electrical Maintenance Engineer) notification rather than waiting for SLA breach. Keep department as Electrical — do not route to Roads/Water even if a fallen pole obstructs the carriageway."
+  },
+  {
+    "id": "kb_waste",
+    "issueType": "waste",
+    "keywords": [
+      "garbage",
+      "trash",
+      "waste dump",
+      "overflowing bin",
+      "litter",
+      "uncollected garbage",
+      "debris",
+      "dead animal",
+      "construction debris",
+      "rubbish pile",
+      "open dumping"
+    ],
+    "department": {
+      "name": "Sanitation",
+      "contact": "swm.ward@municipal.gov.in",
+      "jurisdictionHint": "Ward Solid Waste Management handles garbage collection, bin clearance, and street cleaning."
+    },
+    "slaHours": 48,
+    "escalationTiers": [
+      { "name": "Solid Waste Mgmt – Ward Sanitation", "contact": "swm.ward@municipal.gov.in", "tier": 1 },
+      { "name": "Sanitation Zonal Officer", "contact": "zonal.sanitation@municipal.gov.in", "tier": 2 },
+      { "name": "Health & Sanitation Director", "contact": "director.health@municipal.gov.in", "tier": 3 }
+    ],
+    "routingNotes": "Route to Sanitation for solid waste: uncollected garbage, overflowing bins, illegal dumping, dry debris, or dead animals on public land. Reflection guard: liquid flowing from a drain/manhole is NOT waste — clean/clear water is a Water Board leak (kb_water_leak) and foul/grey/solids-laden water is a sewage overflow (kb_sewage_overflow). Construction & demolition debris blocking a road is still Sanitation for clearance, but note jurisdictionHint if the dumping is on a road requiring Roads coordination."
+  },
+  {
+    "id": "kb_sewage_overflow",
+    "issueType": "waste",
+    "keywords": [
+      "sewage",
+      "sewer overflow",
+      "manhole overflow",
+      "drain blockage",
+      "foul water",
+      "black water",
+      "open manhole",
+      "stinking drain",
+      "clogged sewer",
+      "wastewater overflow"
+    ],
+    "department": {
+      "name": "Sanitation",
+      "contact": "swm.ward@municipal.gov.in",
+      "jurisdictionHint": "Sewerage/underground drainage overflow — Ward Sanitation with sewerage sub-team; coordinate with Water Board only if a supply main is also implicated."
+    },
+    "slaHours": 48,
+    "escalationTiers": [
+      { "name": "Solid Waste Mgmt – Ward Sanitation", "contact": "swm.ward@municipal.gov.in", "tier": 1 },
+      { "name": "Sanitation Zonal Officer", "contact": "zonal.sanitation@municipal.gov.in", "tier": 2 },
+      { "name": "Health & Sanitation Director", "contact": "director.health@municipal.gov.in", "tier": 3 }
+    ],
+    "routingNotes": "Sub-rule of waste for sewerage/underground-drainage failures. Disambiguation: foul-smelling, grey/black, or solids-laden water overflowing from a manhole or sewer drain is sewage (Sanitation), whereas clean/clear water from a burst is a Water Board leak (kb_water_leak). Reflection guard: do NOT confuse sewage overflow with a clean-water leak — colour, odour, and source (manhole/drain vs pipe/main) are the discriminators. An open or missing manhole cover is a public-safety hazard — flag and consider tier-2 (Sanitation Zonal Officer) promotion even before SLA breach. Routes to Health & Sanitation Director at tier 3 due to public-health risk."
+  },
+  {
+    "id": "kb_stormwater_flooding",
+    "issueType": "water_leak",
+    "keywords": [
+      "waterlogging",
+      "flooding",
+      "stormwater",
+      "rain flooding",
+      "blocked storm drain",
+      "monsoon flooding",
+      "water not draining",
+      "submerged road",
+      "drain overflow rain"
+    ],
+    "department": {
+      "name": "Water Board",
+      "contact": "watersupply.zonal@waterboard.gov.in",
+      "jurisdictionHint": "Stormwater drainage / waterlogging — Water Board zonal office coordinates drain clearing; escalate to Roads/PWD if the storm-drain network is a PWD asset."
+    },
+    "slaHours": 24,
+    "escalationTiers": [
+      { "name": "Water Supply Dept – Zonal Office", "contact": "watersupply.zonal@waterboard.gov.in", "tier": 1 },
+      { "name": "Water Board Executive Engineer", "contact": "ee.waterboard@waterboard.gov.in", "tier": 2 },
+      { "name": "Municipal Commissioner's Office", "contact": "commissioner@municipal.gov.in", "tier": 3 }
+    ],
+    "routingNotes": "Sub-rule for rain-driven waterlogging / stormwater that does NOT drain. Disambiguation vs a clean-water leak: stormwater appears during or after rainfall with no continuous source and recedes when blockage clears, whereas a distribution leak flows continuously from a fixed point regardless of weather. Reflection guard: persistent standing water with a continuous source and no rain remains a Water Board distribution leak (kb_water_leak); intermittent post-rain pooling is stormwater drainage. Treated as urgent (24h) because submerged roads are a mobility and safety hazard. NOTE (verify Day 1): some cities assign storm drains to Roads/PWD — confirm local jurisdiction at runtime via Search/Maps grounding and re-route if the storm-drain network is a PWD asset."
+  },
+  {
+    "id": "kb_other",
+    "issueType": "other",
+    "keywords": [
+      "other",
+      "encroachment",
+      "stray animals",
+      "noise",
+      "park maintenance",
+      "footpath damage",
+      "signage",
+      "general grievance",
+      "miscellaneous",
+      "tree fallen",
+      "unclear"
+    ],
+    "department": {
+      "name": "Public Grievance Cell",
+      "contact": "grievance.cell@municipal.gov.in",
+      "jurisdictionHint": "Central Public Grievance Cell triages issues that do not map to a single line department and reassigns to the correct one."
+    },
+    "slaHours": 120,
+    "escalationTiers": [
+      { "name": "Public Grievance Cell", "contact": "grievance.cell@municipal.gov.in", "tier": 1 },
+      { "name": "Grievance Nodal Officer", "contact": "nodal.grievance@municipal.gov.in", "tier": 2 },
+      { "name": "Municipal Commissioner's Office", "contact": "commissioner@municipal.gov.in", "tier": 3 }
+    ],
+    "routingNotes": "Catch-all for issues that do not clearly map to Roads, Water Board, Electrical, or Sanitation, or where intake confidence is low. Reflection guard: before settling on 'other', re-check the case facts against the four primary categories — many 'other' reports are actually a pothole, leak, streetlight, or waste issue described in plain language; only keep as 'other' when no primary category fits. The Grievance Cell's job is to triage and reassign, so a route here should be treated as provisional and reviewed. Longest SLA (120h) reflects triage-then-reassign workflow."
+  }
+]
